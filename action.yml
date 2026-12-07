@@ -1,0 +1,73 @@
+name: OpenBao database credentials
+description: >-
+  Reads an application's database login and its password from an OpenBao
+  static role, logged in with the job's GitHub OIDC token, and can return the
+  postgres:// URL they make.
+author: Matchory GmbH
+
+branding:
+  icon: database
+  color: gray-dark
+
+inputs:
+  role:
+    description: The JWT auth role the job logs in as.
+    required: true
+  account:
+    description: >-
+      The static role to read, which is also the database login it manages,
+      such as orders_app. OpenBao must return this name as the username.
+    required: true
+  mount:
+    description: The path of the database secrets engine the static role is on.
+    default: database
+  address:
+    description: >-
+      OpenBao's address, such as https://openbao.example.com. Empty: the
+      BAO_ADDR environment variable.
+    default: ''
+  auth-mount:
+    description: The path of the JWT auth method the role is on.
+    default: jwt
+  audience:
+    description: The audience of the GitHub OIDC token; the role's bound_audiences must include it.
+    default: openbao
+  host:
+    description: The database server. With database, the action also returns url.
+    default: ''
+  port:
+    description: The database server's port.
+    default: '5432'
+  database:
+    description: The database the URL names. Set together with host.
+    default: ''
+
+outputs:
+  username:
+    description: The login, which is always the account.
+    value: ${{ steps.credentials.outputs.username }}
+  password:
+    description: Its password, masked.
+    value: ${{ steps.credentials.outputs.password }}
+  url:
+    description: >-
+      With host and database, postgres://<username>:<password>@<host>:<port>/<database>,
+      the password percent-encoded, masked.
+    value: ${{ steps.credentials.outputs.url }}
+
+runs:
+  using: composite
+  steps:
+    - id: credentials
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/credentials.sh"'
+      env:
+        INPUT_ROLE: ${{ inputs.role }}
+        INPUT_ACCOUNT: ${{ inputs.account }}
+        INPUT_MOUNT: ${{ inputs.mount }}
+        INPUT_ADDRESS: ${{ inputs.address }}
+        INPUT_AUTH_MOUNT: ${{ inputs.auth-mount }}
+        INPUT_AUDIENCE: ${{ inputs.audience }}
+        INPUT_HOST: ${{ inputs.host }}
+        INPUT_PORT: ${{ inputs.port }}
+        INPUT_DATABASE: ${{ inputs.database }}
