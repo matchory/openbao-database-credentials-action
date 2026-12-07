@@ -1,0 +1,2 @@
+# Every file here decides who can read which database credentials.
+* @matchory/infrastructure
